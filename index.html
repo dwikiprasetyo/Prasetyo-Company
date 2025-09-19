@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toko Online Saya</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="text-2xl font-bold text-gray-800">TokoKu</a>
+            <div class="relative cursor-pointer" id="cart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.107 1.745.798 1.745H19.5a2.25 2.25 0 002.25-2.25v-.25c0-1.24-.766-2.327-1.897-2.731M10 21a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
+                </svg>
+                <span id="cart-count" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-6 py-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">Produk Kami</h1>
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Produk akan dimuat di sini oleh JavaScript -->
+        </div>
+    </main>
+
+    <!-- Shopping Cart Modal -->
+    <div id="cart-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-lg max-w-lg w-full m-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Keranjang Belanja</h2>
+                <button id="close-cart" class="text-gray-500 hover:text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="cart-items" class="max-h-96 overflow-y-auto mb-4 border-b border-gray-200">
+                <!-- Item di keranjang akan dimuat di sini -->
+                <p id="empty-cart-message" class="text-center text-gray-500">Keranjang Anda kosong.</p>
+            </div>
+            <div class="flex justify-between items-center text-xl font-bold pt-4 border-t border-gray-200">
+                <span>Total:</span>
+                <span id="cart-total">Rp 0</span>
+            </div>
+            <button class="w-full bg-blue-600 text-white font-bold py-3 mt-4 rounded-lg hover:bg-blue-700 transition duration-300">
+                Bayar Sekarang
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Data produk sederhana
+        const products = [
+            { id: 1, name: "Headphone Nirkabel", price: 750000, imageUrl: "https://placehold.co/400x300/e6e6e6/black?text=Headphone" },
+            { id: 2, name: "Jam Tangan Pintar", price: 1200000, imageUrl: "https://placehold.co/400x300/f0e6e6/black?text=Smartwatch" },
+            { id: 3, name: "Kamera Digital", price: 2500000, imageUrl: "https://placehold.co/400x300/e6f0e6/black?text=Kamera" },
+            { id: 4, name: "Mouse Gaming", price: 350000, imageUrl: "https://placehold.co/400x300/e6e6f0/black?text=Mouse" },
+            { id: 5, name: "Keyboard Mekanik", price: 800000, imageUrl: "https://placehold.co/400x300/f0f0e6/black?text=Keyboard" },
+            { id: 6, name: "Monitor Ultra-Wide", price: 4500000, imageUrl: "https://placehold.co/400x300/e6f0f0/black?text=Monitor" },
+            { id: 7, name: "Speaker Bluetooth", price: 550000, imageUrl: "https://placehold.co/400x300/f0e6f0/black?text=Speaker" },
+            { id: 8, name: "Drone Mini", price: 950000, imageUrl: "https://placehold.co/400x300/f0f7f0/black?text=Drone" }
+        ];
+
+        let cart = []; // Array untuk menyimpan item di keranjang
+
+        // DOM Elements
+        const productGrid = document.getElementById('product-grid');
+        const cartIcon = document.getElementById('cart-icon');
+        const cartModal = document.getElementById('cart-modal');
+        const closeCartBtn = document.getElementById('close-cart');
+        const cartItemsContainer = document.getElementById('cart-items');
+        const cartTotalSpan = document.getElementById('cart-total');
+        const cartCountSpan = document.getElementById('cart-count');
+        const emptyCartMessage = document.getElementById('empty-cart-message');
+
+        // Fungsi untuk memformat harga ke mata uang Rupiah
+        const formatRupiah = (number) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(number);
+        };
+
+        // Fungsi untuk menampilkan produk di halaman
+        const renderProducts = () => {
+            productGrid.innerHTML = '';
+            products.forEach(product => {
+                const productCard = `
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:scale-105 transition duration-300">
+                        <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-48 object-cover">
+                        <div class="p-4">
+                            <h3 class="text-lg font-semibold text-gray-800">${product.name}</h3>
+                            <p class="text-blue-600 font-bold mt-1">${formatRupiah(product.price)}</p>
+                            <button data-product-id="${product.id}" class="add-to-cart-btn w-full mt-4 bg-gray-800 text-white py-2 rounded-lg hover:bg-gray-700 transition duration-300">
+                                Tambah ke Keranjang
+                            </button>
+                        </div>
+                    </div>
+                `;
+                productGrid.innerHTML += productCard;
+            });
+        };
+
+        // Fungsi untuk menampilkan item di keranjang
+        const renderCartItems = () => {
+            cartItemsContainer.innerHTML = '';
+            if (cart.length === 0) {
+                emptyCartMessage.style.display = 'block';
+            } else {
+                emptyCartMessage.style.display = 'none';
+                cart.forEach(item => {
+                    const cartItem = `
+                        <div class="flex justify-between items-center py-4 border-b border-gray-100 last:border-b-0">
+                            <div class="flex items-center space-x-4">
+                                <div>
+                                    <h4 class="text-sm font-semibold">${item.name}</h4>
+                                    <p class="text-xs text-gray-500">${formatRupiah(item.price)} x ${item.quantity}</p>
+                                </div>
+                            </div>
+                            <span class="font-bold">${formatRupiah(item.price * item.quantity)}</span>
+                        </div>
+                    `;
+                    cartItemsContainer.innerHTML += cartItem;
+                });
+            }
+        };
+
+        // Fungsi untuk menghitung dan memperbarui total harga
+        const updateCartTotal = () => {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            cartTotalSpan.textContent = formatRupiah(total);
+        };
+
+        // Fungsi untuk memperbarui jumlah item di ikon keranjang
+        const updateCartCount = () => {
+            const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartCountSpan.textContent = count;
+            if (count > 0) {
+                cartCountSpan.classList.remove('hidden');
+            } else {
+                cartCountSpan.classList.add('hidden');
+            }
+        };
+
+        // Event Listeners
+        document.addEventListener('click', (e) => {
+            // Menambahkan item ke keranjang
+            if (e.target.classList.contains('add-to-cart-btn')) {
+                const productId = parseInt(e.target.dataset.productId);
+                const product = products.find(p => p.id === productId);
+
+                const existingItem = cart.find(item => item.id === productId);
+                if (existingItem) {
+                    existingItem.quantity++;
+                } else {
+                    cart.push({ ...product, quantity: 1 });
+                }
+
+                renderCartItems();
+                updateCartTotal();
+                updateCartCount();
+                cartModal.classList.remove('hidden');
+                cartModal.classList.add('flex');
+            }
+        });
+
+        cartIcon.addEventListener('click', () => {
+            cartModal.classList.remove('hidden');
+            cartModal.classList.add('flex');
+        });
+
+        closeCartBtn.addEventListener('click', () => {
+            cartModal.classList.remove('flex');
+            cartModal.classList.add('hidden');
+        });
+
+        // Menutup modal jika klik di luar area modal
+        cartModal.addEventListener('click', (e) => {
+            if (e.target.id === 'cart-modal') {
+                cartModal.classList.remove('flex');
+                cartModal.classList.add('hidden');
+            }
+        });
+
+        // Memuat produk saat halaman pertama kali dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            renderProducts();
+            updateCartCount();
+        });
+    </script>
+</body>
+</html>
